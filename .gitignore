@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv
+.venv/
+venv/
+
+# Logs & runtime artifacts
+logs/
+*.log
+
+# Downloaded & processed datasets (rebuild via training/download_data.py)
+data/raw/
+data/processed*/
+data/*.jsonl
+
+# Model weights (download via download_model.py or train yourself)
+# Only the tiny 4MB from-scratch typing LM is tracked directly in git.
+models/*
+!models/typing_lm.pt
+!models/typing_vocab.json
+!models/README.md
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartWrite — Local Grammar, Rewriter &amp; Word Completion</title>
+<style>
+  :root {
+    --bg: #0d1017; --panel: #151925; --panel2: #1c2232; --border: #2a3247;
+    --text: #eef1f8; --muted: #8d97b0; --accent: #7c6cff; --accent2: #38bdf8;
+    --green: #34d399; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); background: radial-gradient(1000px 500px at 15% -10%, rgba(124,108,255,0.14), transparent), var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+  h1 { margin: 0; font-size: 25px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+  .status-pill { background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .dot.warn { background: #fbbf24; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; }
+  .card .hint { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+
+  textarea {
+    width: 100%; background: #0f131d; color: var(--text); border: 1.5px solid var(--border);
+    border-radius: 11px; padding: 13px 14px; font-size: 17px; line-height: 1.55; outline: none;
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; resize: vertical;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  .group-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin: 14px 0 7px; display: flex; justify-content: space-between; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; min-height: 32px; align-items: center; }
+  .chip { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 7px 11px; border-radius: 9px; cursor: pointer; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  .chip:hover { border-color: var(--accent); background: rgba(124,108,255,0.14); }
+  .chip.spell { border-color: rgba(52,211,153,0.45); background: rgba(52,211,153,0.1); color: #6ee7b7; }
+  .chip.comp { border-color: rgba(56,189,248,0.4); }
+  .chip small { font-size: 11px; color: var(--muted); }
+  .muted-line { color: var(--muted); font-size: 12.5px; }
+
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .mode-btn { background: var(--panel2); border: 1px solid var(--border); color: var(--text); padding: 10px 8px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.12s; text-align: center; }
+  .mode-btn:hover { border-color: var(--accent); }
+  .mode-btn.active { background: rgba(124,108,255,0.2); border-color: var(--accent); color: #cfc8ff; }
+  .mode-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .btn { background: var(--accent); color: white; border: none; border-radius: 9px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+
+  .diff-box { background: #0f131d; border: 1px solid var(--border); border-radius: 11px; padding: 14px; font-size: 16px; line-height: 1.6; min-height: 70px; margin-top: 10px; white-space: pre-wrap; }
+  del.sw-del { background: rgba(248,113,113,0.18); color: #fca5a5; text-decoration: line-through; border-radius: 3px; margin: 0 3px; padding: 0 2px; }
+  ins.sw-ins { background: rgba(52,211,153,0.16); color: #6ee7b7; text-decoration: none; border-radius: 3px; margin: 0 3px; padding: 0 2px; }
+
+  .ok-banner { background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.35); color: #6ee7b7; padding: 11px 13px; border-radius: 10px; font-size: 14px; margin-top: 12px; }
+  .fix-list { margin-top: 12px; display: grid; gap: 7px; max-height: 250px; overflow: auto; }
+  .fix-item { display: flex; align-items: center; gap: 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; font-size: 13.5px; }
+  .fix-item input { accent-color: var(--accent); }
+  .fix-old { color: #fca5a5; text-decoration: line-through; margin-left: 4px; }
+  .fix-new { color: #6ee7b7; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>✦ SmartWrite</h1>
+      <div class="sub">Word completion + spell checking as you type, and sentence rewriting in modes — powered locally by your GPU.</div>
+    </div>
+    <div class="status-pill" id="statusPill"><span class="dot warn" id="statusDot"></span><span id="statusText">Checking server…</span></div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Live Word Completion &amp; Spelling</h2>
+      <div class="hint">Type inside the box — try <code>be</code> (to complete to <b>beautiful</b> / <b>because</b>) or <code>beatiful</code> (to fix spelling).<br>
+        Press <b>Tab</b> to accept the top suggestion, or click any chip below.</div>
+      <textarea id="typeBox" rows="5" spellcheck="false" placeholder="Start typing, e.g. 'she is so be' ..."></textarea>
+
+      <div class="group-title"><span>✔ Spelling fixes (current word)</span><span id="typoFlag"></span></div>
+      <div class="chips" id="spellChips"><span class="muted-line">No typos detected</span></div>
+
+      <div class="group-title"><span>✍ Word completions (completing your partial word)</span><span>click to apply</span></div>
+      <div class="chips" id="compChips"><span class="muted-line">Type letters of a word</span></div>
+
+      <div class="group-title"><span>→ Next word (word after your text)</span><span>click to apply</span></div>
+      <div class="chips" id="nextChips"><span class="muted-line">Predicted next words</span></div>
+
+      <div class="muted-line" style="margin-top:14px" id="compLatency"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Grammar Check &amp; Rewrite Modes</h2>
+      <div class="hint" id="rwHint">Click a mode to rewrite the sentence below. Individual changes can be checked/unchecked.</div>
+      <textarea id="rewriteBox" rows="4" spellcheck="false">i dont think she know where there going yesterday</textarea>
+
+      <div class="row-btns">
+        <button class="btn secondary" onclick="loadExample()">🎲 Try another example</button>
+        <button class="btn secondary" onclick="copyResult()">📋 Copy result</button>
+        <button class="btn secondary" onclick="sendToTyping()">→ Open in typing box</button>
+      </div>
+
+      <div class="modes" id="modeButtons"></div>
+
+      <div class="group-title"><span id="resultTitle">Diff preview</span><span id="rwLatency"></span></div>
+      <div class="diff-box" id="diffBox">Click a mode above to see changes here…</div>
+
+      <div id="okBanner"></div>
+
+      <div class="group-title" id="fixTitle" style="display:none"><span>Individual fixes</span><span>Uncheck to keep original</span></div>
+      <div class="fix-list" id="fixList"></div>
+      <div class="row-btns" id="applyRow" style="display:none">
+        <button class="btn" onclick="applySelected()">Apply selected fixes to sentence</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentComp = null;
+let lastEdits = [];
+let lastResultText = '';
+let modesInfo = [];
+let debounceT = null;
+let compSeq = 0;
+
+const EXAMPLES = [
+  "i dont think she know where there going yesterday",
+  "she is very beatiful and i want to tel her that",
+  "we was planing to go to the park but it rained all day so we decidd to stay home and watch tv",
+  "At this point in time, due to the fact that it is raining, I am of the opinion that we should probably stay inside the house.",
+  "The utilization of advanced technological methodologies facilitates the optimization of our operational workflows.",
+  "this product is the absolute best thing ever invented and anyone who disagrees is completely clueless",
+];
+
+let exIdx = 0;
+function loadExample() {
+  exIdx = (exIdx + 1) % EXAMPLES.length;
+  document.getElementById('rewriteBox').value = EXAMPLES[exIdx];
+  runRewrite(currentMode || 'grammar');
+}
+
+async function fetchStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const s = await r.json();
+    modesInfo = s.rewriter.modes || [];
+    renderModes();
+    const rw = s.rewriter;
+    document.getElementById('statusDot').className = 'dot' + (rw.ready ? '' : ' warn');
+    document.getElementById('statusText').textContent = rw.ready
+      ? `GPU ready · Typing ${s.typing_lm.param_count.toLocaleString()}p + Rewriter ${rw.param_count.toLocaleString()}p`
+      : `Typing model ready · Rewriter still training…`;
+    document.getElementById('rwHint').textContent = rw.ready
+      ? 'Click a mode to rewrite the sentence below. Individual changes can be checked/unchecked.'
+      : 'Rewriter is still fine-tuning on your GPU — buttons will activate automatically when ready!';
+    if (rw.ready && !modesRenderedDone) {
+      modesRenderedDone = true;
+      runRewrite('grammar');
+    }
+    document.querySelectorAll('.mode-btn').forEach(b => b.disabled = !rw.ready);
+  } catch (e) {
+    document.getElementById('statusDot').className = 'dot warn';
+    document.getElementById('statusText').textContent = 'Server unreachable';
+  }
+}
+
+let modesRenderedDone = false;
+let currentMode = null;
+
+function renderModes() {
+  const box = document.getElementById('modeButtons');
+  box.innerHTML = '';
+  for (const m of modesInfo) {
+    const b = document.createElement('button');
+    b.className = 'mode-btn' + (m.id === currentMode ? ' active' : '');
+    b.textContent = `${m.emoji} ${m.label}`;
+    b.title = m.desc;
+    b.disabled = true;
+    b.onclick = () => runRewrite(m.id);
+    box.appendChild(b);
+  }
+}
+
+async function runRewrite(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach((b, i) => {
+    b.classList.toggle('active', modesInfo[i] && modesInfo[i].id === mode);
+  });
+  const text = document.getElementById('rewriteBox').value;
+  document.getElementById('resultTitle').textContent = 'Working…';
+  try {
+    const r = await fetch('/api/rewrite', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, mode, num_beams: 2})
+    });
+    const data = await r.json();
+    if (!r.ok) {
+      document.getElementById('diffBox').textContent = data.message || 'Rewriter not ready yet.';
+      document.getElementById('resultTitle').textContent = 'Not ready';
+      return;
+    }
+    renderRewriteResult(data);
+  } catch (e) {
+    document.getElementById('diffBox').textContent = 'Request failed: ' + e;
+  }
+}
+
+function renderRewriteResult(data) {
+  lastEdits = data.edits || [];
+  lastResultText = data.result || '';
+  document.getElementById('diffBox').innerHTML = data.html_diff || '';
+  document.getElementById('resultTitle').textContent = `${data.mode_label} — ${data.changed_count} change(s)`;
+  document.getElementById('rwLatency').textContent = `${data.latency_ms} ms`;
+
+  const okB = document.getElementById('okBanner');
+  const fl = document.getElementById('fixList');
+  fl.innerHTML = '';
+  if (data.changed_count === 0) {
+    okB.innerHTML = '<div class="ok-banner">✓ Looks good — no changes suggested for this mode!</div>';
+    document.getElementById('fixTitle').style.display = 'none';
+    document.getElementById('applyRow').style.display = 'none';
+  } else {
+    okB.innerHTML = '';
+    document.getElementById('fixTitle').style.display = 'flex';
+    document.getElementById('applyRow').style.display = 'flex';
+    lastEdits.forEach((ed, i) => {
+      const row = document.createElement('label');
+      row.className = 'fix-item';
+      const oldTxt = ed.original.trim() || '(nothing)';
+      const newTxt = ed.replacement.trim() || '(remove)';
+      row.innerHTML = `<input type="checkbox" checked data-idx="${i}"><span>Change <b class="fix-old">${escapeHtml(oldTxt)}</b> → <span class="fix-new">${escapeHtml(newTxt)}</span></span>`;
+      fl.appendChild(row);
+    });
+  }
+}
+
+function applySelected() {
+  const orig = document.getElementById('rewriteBox').value.trim();
+  const boxes = Array.from(document.querySelectorAll('#fixList input:checked')).map(b => parseInt(b.dataset.idx));
+  if (boxes.length === lastEdits.length) {
+    document.getElementById('rewriteBox').value = lastResultText;
+    runRewrite(currentMode || 'grammar');
+    return;
+  }
+  const chosen = boxes.map(i => lastEdits[i]).sort((a, b) => b.start - a.start);
+  let text = orig;
+  for (const ed of chosen) {
+    if (ed.start >= 0 && ed.end <= text.length && ed.start <= ed.end) {
+      text = text.slice(0, ed.start) + ed.replacement + text.slice(ed.end);
+    }
+  }
+  text = text.replace(/ {2,}/g, ' ').replace(/ +([,.!?;:])/g, '$1').trim();
+  document.getElementById('rewriteBox').value = text;
+  runRewrite(currentMode || 'grammar');
+}
+
+function copyResult() {
+  if (lastResultText) navigator.clipboard.writeText(lastResultText);
+}
+
+function sendToTyping() {
+  document.getElementById('typeBox').value = lastResultText || document.getElementById('rewriteBox').value;
+  document.getElementById('typeBox').focus();
+  fetchComplete();
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function fetchComplete() {
+  const box = document.getElementById('typeBox');
+  const text = box.value;
+  const cursor = box.selectionStart;
+  const seq = ++compSeq;
+  if (!text) {
+    document.getElementById('spellChips').innerHTML = '<span class="muted-line">No typos detected</span>';
+    document.getElementById('compChips').innerHTML = '<span class="muted-line">Type letters of a word</span>';
+    document.getElementById('nextChips').innerHTML = '<span class="muted-line">Predicted next words</span>';
+    currentComp = null;
+    return;
+  }
+  const r = await fetch('/api/complete', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text, cursor, top_k: 5})
+  });
+  const d = await r.json();
+  if (seq !== compSeq) return;
+  currentComp = d;
+
+  const sc = document.getElementById('spellChips');
+  document.getElementById('typoFlag').textContent = d.is_typo ? `current word "${d.current_word}" looks misspelled` : '';
+  sc.innerHTML = '';
+  if (d.spelling && d.spelling.length) {
+    d.spelling.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'chip spell';
+      b.textContent = '✔ ' + s.word;
+      b.onclick = () => applyItem(s, true);
+      sc.appendChild(b);
+    });
+  } else {
+    sc.innerHTML = '<span class="muted-line">Looks fine ✓</span>';
+  }
+
+  const cc = document.getElementById('compChips');
+  cc.innerHTML = '';
+  if (d.word_completions && d.word_completions.length) {
+    d.word_completions.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'chip comp';
+      b.innerHTML = `${escapeHtml(s.word)} <small>${Math.round(s.prob * 100)}%</small>`;
+      b.onclick = () => applyItem(s, true);
+      cc.appendChild(b);
+    });
+  } else {
+    cc.innerHTML = '<span class="muted-line">No longer completions for this partial word</span>';
+  }
+
+  const nc = document.getElementById('nextChips');
+  nc.innerHTML = '';
+  if (d.next_words && d.next_words.length) {
+    d.next_words.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.innerHTML = `${escapeHtml(s.word)} <small>${Math.round(s.prob * 100)}%</small>`;
+      b.onclick = () => applyItem(s, false);
+      nc.appendChild(b);
+    });
+  } else {
+    nc.innerHTML = '<span class="muted-line">—</span>';
+  }
+
+  document.getElementById('compLatency').textContent = `Latency: ${d.latency_ms} ms · Primary top pick for Tab: "${(d.suggestions[0] || {}).word || ''}"`;
+}
+
+function applyItem(s, isPartialReplacement) {
+  const box = document.getElementById('typeBox');
+  const start = box.selectionStart;
+  const text = box.value;
+  let repStart, repEnd, ins;
+  if (s.kind === 'next_word') {
+    repStart = start; repEnd = start; ins = s.insert;
+  } else {
+    repStart = (currentComp ? currentComp.replace_start : start);
+    repEnd = (currentComp ? currentComp.replace_end : start);
+    ins = s.insert;
+  }
+  box.value = text.slice(0, repStart) + ins + text.slice(repEnd);
+  const np = repStart + ins.length;
+  box.focus();
+  box.setSelectionRange(np, np);
+  fetchComplete();
+}
+
+document.getElementById('typeBox').addEventListener('input', () => {
+  clearTimeout(debounceT);
+  debounceT = setTimeout(fetchComplete, 80);
+});
+document.getElementById('typeBox').addEventListener('keyup', (e) => {
+  if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') fetchComplete();
+});
+document.getElementById('typeBox').addEventListener('click', () => fetchComplete());
+document.getElementById('typeBox').addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && currentComp && currentComp.suggestions && currentComp.suggestions.length) {
+    e.preventDefault();
+    const top = currentComp.suggestions[0];
+    applyItem(top, top.kind !== 'next_word');
+  }
+});
+
+fetchStatus();
+setInterval(fetchStatus, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Install PyTorch first for your platform from https://pytorch.org
+# Examples:
+#   CUDA:  pip install torch
+#   ROCm:  pip install torch --index-url https://download.pytorch.org/whl/rocm6.4  (or matching ROCm version)
+#   CPU:   pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+torch>=2.2
+transformers==4.57.6
+numpy>=1.26
+pyarrow>=15.0
+sentencepiece>=0.2.0
+protobuf>=4.25
+wordfreq>=3.0
+safetensors>=0.4.0
+tqdm>=4.66

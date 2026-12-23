@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { width: 350px; margin: 0; padding: 14px; background: #151925; color: #eef1f8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; }
+  h1 { margin: 0 0 3px; font-size: 16px; }
+  .sub { color: #8d97b0; font-size: 11.5px; margin-bottom: 12px; }
+  .status { border-radius: 9px; padding: 10px 11px; font-size: 12px; line-height: 1.5; border: 1px solid #2e3750; background: #1b2132; margin-bottom: 12px; }
+  .status.ok { border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.09); color: #a7f3d0; }
+  .status.err { border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.09); color: #fecaca; }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+  .row label { font-size: 12.5px; }
+  input[type="text"] { width: 100%; background: #0f131d; color: #eef1f8; border: 1px solid #2e3750; border-radius: 7px; padding: 7px 8px; font-size: 12px; margin-top: 5px; }
+  input[type="checkbox"] { accent-color: #7c6cff; width: 15px; height: 15px; }
+  .btn { display: block; width: 100%; text-align: center; background: #7c6cff; color: white; border: none; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; text-decoration: none; margin-top: 10px; cursor: pointer; }
+  .btn.sec { background: #232b3f; color: #eef1f8; border: 1px solid #2e3750; }
+  code { background: rgba(255,255,255,.1); padding: 1px 4px; border-radius: 4px; font-size: 10.5px; }
+</style>
+</head>
+<body>
+  <h1>✨ SmartWrite</h1>
+  <div class="sub">Local word completion, spell check &amp; rewriting on your GPU</div>
+
+  <div class="status" id="statusBox">Checking local server…</div>
+
+  <div class="row"><label for="chkAuto">Suggest words as I type</label><input type="checkbox" id="chkAuto"></div>
+  <div class="row"><label for="chkTab">Press Tab to accept suggestion</label><input type="checkbox" id="chkTab"></div>
+  <div class="row"><label for="chkFab">Show ✨ button near text boxes</label><input type="checkbox" id="chkFab"></div>
+
+  <div style="margin-top:10px;color:#8d97b0;font-size:11.5px">Local server URL</div>
+  <input type="text" id="serverUrl" value="http://127.0.0.1:8756">
+  <button class="btn sec" id="saveBtn">Save server URL</button>
+
+  <a class="btn" id="playLink" href="http://127.0.0.1:8756/" target="_blank" rel="noopener">Open browser playground ↗</a>
+  <div style="margin-top:9px;font-size:11px;color:#8d97b0;line-height:1.5">Tip: click inside any text box on a website and type. Press <b>Tab</b> to accept a suggestion, <b>Esc</b> to dismiss, <b>Alt+S</b> (or click ✨) for rewrite modes.</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

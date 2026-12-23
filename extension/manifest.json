@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "SmartWrite — Local Grammar & Word Completion",
+  "version": "1.0.0",
+  "description": "Private word completion, spell checking, grammar fixing and multi-mode sentence rewriting powered by local models on your GPU.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1:8756/*",
+    "http://localhost:8756/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "SmartWrite",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "commands": {
+    "open-smartwrite": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Open SmartWrite panel for the focused text box"
+    }
+  }
+}
